@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Qwirkle - Compteur de Points</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            color: #fff;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            background: linear-gradient(90deg, #ff6b6b, #feca57, #48dbfb, #ff9ff3, #54a0ff, #5f27cd);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #a0a0a0;
+            margin-bottom: 30px;
+        }
+
+        /* Setup Section */
+        .setup-section {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+        }
+
+        .setup-section h2 {
+            margin-bottom: 20px;
+            font-size: 1.3rem;
+        }
+
+        .player-inputs {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .player-input {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .player-input input {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.15);
+            color: #fff;
+            font-size: 1rem;
+        }
+
+        .player-input input::placeholder {
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        .color-dot {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: #fff;
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: #fff;
+        }
+
+        /* Game Section */
+        .game-section {
+            display: none;
+        }
+
+        .game-section.active {
+            display: block;
+        }
+
+        /* Scoreboard */
+        .scoreboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .player-card {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            transition: transform 0.3s, box-shadow 0.3s;
+            cursor: pointer;
+            border: 3px solid transparent;
+        }
+
+        .player-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .player-card.active {
+            border-color: #feca57;
+            box-shadow: 0 0 20px rgba(254, 202, 87, 0.3);
+        }
+
+        .player-card .name {
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .player-card .score {
+            font-size: 2.5rem;
+            font-weight: bold;
+        }
+
+        .player-card .turn-indicator {
+            font-size: 0.8rem;
+            color: #feca57;
+            margin-top: 5px;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .player-card.active .turn-indicator {
+            opacity: 1;
+        }
+
+        /* Point Entry */
+        .point-entry {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+        }
+
+        .point-entry h3 {
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .point-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        .point-btn {
+            width: 60px;
+            height: 60px;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.5rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            background: rgba(255, 255, 255, 0.15);
+            color: #fff;
+        }
+
+        .point-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .point-btn.qwirkle {
+            width: auto;
+            padding: 0 20px;
+            background: linear-gradient(135deg, #ff6b6b, #feca57, #48dbfb, #ff9ff3);
+            color: #1a1a2e;
+        }
+
+        .custom-points {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .custom-points input {
+            width: 100px;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.15);
+            color: #fff;
+            font-size: 1.2rem;
+            text-align: center;
+        }
+
+        .custom-points input::placeholder {
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        /* History */
+        .history-section {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+        }
+
+        .history-section h3 {
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .history-list {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .history-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 15px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            margin-bottom: 8px;
+        }
+
+        .history-item .player-name {
+            font-weight: bold;
+        }
+
+        .history-item .points {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #38ef7d;
+        }
+
+        .history-item .points.negative {
+            color: #f5576c;
+        }
+
+        .history-item .undo-btn {
+            background: rgba(245, 87, 108, 0.3);
+            border: none;
+            color: #f5576c;
+            padding: 5px 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+
+        .history-item .undo-btn:hover {
+            background: rgba(245, 87, 108, 0.5);
+        }
+
+        /* Actions */
+        .game-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        /* Winner Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            border-radius: 20px;
+            padding: 40px;
+            text-align: center;
+            max-width: 400px;
+            width: 90%;
+            border: 3px solid #feca57;
+        }
+
+        .modal-content h2 {
+            font-size: 2rem;
+            margin-bottom: 20px;
+            color: #feca57;
+        }
+
+        .modal-content .winner-name {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .modal-content .winner-score {
+            font-size: 1.5rem;
+            color: #a0a0a0;
+            margin-bottom: 30px;
+        }
+
+        /* Rules */
+        .rules {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+
+        .rules h4 {
+            margin-bottom: 10px;
+            color: #feca57;
+        }
+
+        .rules ul {
+            list-style: none;
+            font-size: 0.9rem;
+            color: #a0a0a0;
+        }
+
+        .rules li {
+            margin-bottom: 5px;
+            padding-left: 20px;
+            position: relative;
+        }
+
+        .rules li::before {
+            content: "•";
+            position: absolute;
+            left: 0;
+            color: #feca57;
+        }
+
+        /* Responsive */
+        @media (max-width: 480px) {
+            h1 {
+                font-size: 1.8rem;
+            }
+
+            .player-card .score {
+                font-size: 2rem;
+            }
+
+            .point-btn {
+                width: 50px;
+                height: 50px;
+                font-size: 1.2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Qwirkle</h1>
+        <p class="subtitle">Compteur de Points</p>
+
+        <!-- Setup Section -->
+        <div class="setup-section" id="setupSection">
+            <h2>Configuration des joueurs</h2>
+            <div class="player-inputs">
+                <div class="player-input">
+                    <span class="color-dot" style="background: #ff6b6b;"></span>
+                    <input type="text" id="player1" placeholder="Joueur 1" maxlength="15">
+                </div>
+                <div class="player-input">
+                    <span class="color-dot" style="background: #48dbfb;"></span>
+                    <input type="text" id="player2" placeholder="Joueur 2" maxlength="15">
+                </div>
+                <div class="player-input">
+                    <span class="color-dot" style="background: #38ef7d;"></span>
+                    <input type="text" id="player3" placeholder="Joueur 3 (optionnel)" maxlength="15">
+                </div>
+                <div class="player-input">
+                    <span class="color-dot" style="background: #feca57;"></span>
+                    <input type="text" id="player4" placeholder="Joueur 4 (optionnel)" maxlength="15">
+                </div>
+            </div>
+            <div style="text-align: center;">
+                <button class="btn btn-primary" onclick="startGame()">Commencer la partie</button>
+            </div>
+
+            <div class="rules">
+                <h4>Rappel des regles de scoring</h4>
+                <ul>
+                    <li>Chaque tuile placee dans une ligne = 1 point</li>
+                    <li>Completez une ligne de 6 tuiles (Qwirkle) = 12 points (6 + bonus de 6)</li>
+                    <li>Une tuile peut compter pour plusieurs lignes</li>
+                    <li>Comptez les points pour chaque ligne creee ou etendue</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Game Section -->
+        <div class="game-section" id="gameSection">
+            <div class="scoreboard" id="scoreboard"></div>
+
+            <div class="point-entry">
+                <h3>Ajouter des points pour <span id="currentPlayerName">-</span></h3>
+                <div class="point-buttons">
+                    <button class="point-btn" onclick="addPoints(1)">1</button>
+                    <button class="point-btn" onclick="addPoints(2)">2</button>
+                    <button class="point-btn" onclick="addPoints(3)">3</button>
+                    <button class="point-btn" onclick="addPoints(4)">4</button>
+                    <button class="point-btn" onclick="addPoints(5)">5</button>
+                    <button class="point-btn" onclick="addPoints(6)">6</button>
+                    <button class="point-btn qwirkle" onclick="addPoints(12)">Qwirkle! (12)</button>
+                </div>
+                <div class="custom-points">
+                    <input type="number" id="customPoints" placeholder="Autre" min="1" max="99">
+                    <button class="btn btn-success" onclick="addCustomPoints()">Ajouter</button>
+                    <button class="btn btn-danger" onclick="addCustomPoints(true)">Retirer</button>
+                </div>
+            </div>
+
+            <div class="history-section">
+                <h3>
+                    Historique
+                    <button class="btn btn-danger" onclick="undoLast()" style="padding: 8px 15px; font-size: 0.9rem;">Annuler dernier</button>
+                </h3>
+                <div class="history-list" id="historyList">
+                    <p style="text-align: center; color: #a0a0a0;">Aucune action pour le moment</p>
+                </div>
+            </div>
+
+            <div class="game-actions">
+                <button class="btn btn-primary" onclick="nextPlayer()">Joueur suivant</button>
+                <button class="btn btn-success" onclick="endGame()">Terminer la partie</button>
+                <button class="btn btn-danger" onclick="resetGame()">Nouvelle partie</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Winner Modal -->
+    <div class="modal" id="winnerModal">
+        <div class="modal-content">
+            <h2>Partie terminee!</h2>
+            <div class="winner-name" id="winnerName"></div>
+            <div class="winner-score" id="winnerScore"></div>
+            <div id="finalScores" style="margin-bottom: 20px;"></div>
+            <button class="btn btn-primary" onclick="closeModal()">Fermer</button>
+            <button class="btn btn-success" onclick="resetGame(); closeModal();">Nouvelle partie</button>
+        </div>
+    </div>
+
+    <script>
+        // Game state
+        let players = [];
+        let currentPlayerIndex = 0;
+        let history = [];
+        const colors = ['#ff6b6b', '#48dbfb', '#38ef7d', '#feca57'];
+
+        // Start game
+        function startGame() {
+            const playerInputs = [
+                document.getElementById('player1').value.trim(),
+                document.getElementById('player2').value.trim(),
+                document.getElementById('player3').value.trim(),
+                document.getElementById('player4').value.trim()
+            ];
+
+            players = [];
+            playerInputs.forEach((name, index) => {
+                if (name || index < 2) {
+                    players.push({
+                        name: name || `Joueur ${index + 1}`,
+                        score: 0,
+                        color: colors[index]
+                    });
+                }
+            });
+
+            if (players.length < 2) {
+                alert('Il faut au moins 2 joueurs pour commencer!');
+                return;
+            }
+
+            currentPlayerIndex = 0;
+            history = [];
+
+            document.getElementById('setupSection').style.display = 'none';
+            document.getElementById('gameSection').classList.add('active');
+
+            renderScoreboard();
+            updateCurrentPlayer();
+            renderHistory();
+
+            // Save to localStorage
+            saveGame();
+        }
+
+        // Render scoreboard
+        function renderScoreboard() {
+            const scoreboard = document.getElementById('scoreboard');
+            scoreboard.innerHTML = players.map((player, index) => `
+                <div class="player-card ${index === currentPlayerIndex ? 'active' : ''}"
+                     style="border-color: ${index === currentPlayerIndex ? player.color : 'transparent'}"
+                     onclick="selectPlayer(${index})">
+                    <div class="name" style="color: ${player.color}">${player.name}</div>
+                    <div class="score">${player.score}</div>
+                    <div class="turn-indicator">C'est son tour</div>
+                </div>
+            `).join('');
+        }
+
+        // Update current player display
+        function updateCurrentPlayer() {
+            document.getElementById('currentPlayerName').textContent = players[currentPlayerIndex].name;
+            document.getElementById('currentPlayerName').style.color = players[currentPlayerIndex].color;
+        }
+
+        // Select player
+        function selectPlayer(index) {
+            currentPlayerIndex = index;
+            renderScoreboard();
+            updateCurrentPlayer();
+            saveGame();
+        }
+
+        // Next player
+        function nextPlayer() {
+            currentPlayerIndex = (currentPlayerIndex + 1) % players.length;
+            renderScoreboard();
+            updateCurrentPlayer();
+            saveGame();
+        }
+
+        // Add points
+        function addPoints(points) {
+            players[currentPlayerIndex].score += points;
+
+            history.unshift({
+                playerIndex: currentPlayerIndex,
+                playerName: players[currentPlayerIndex].name,
+                points: points,
+                timestamp: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+            });
+
+            renderScoreboard();
+            renderHistory();
+            saveGame();
+        }
+
+        // Add custom points
+        function addCustomPoints(negative = false) {
+            const input = document.getElementById('customPoints');
+            let points = parseInt(input.value);
+
+            if (isNaN(points) || points <= 0) {
+                alert('Veuillez entrer un nombre valide');
+                return;
+            }
+
+            if (negative) {
+                points = -points;
+            }
+
+            players[currentPlayerIndex].score += points;
+
+            // Prevent negative total score
+            if (players[currentPlayerIndex].score < 0) {
+                players[currentPlayerIndex].score = 0;
+            }
+
+            history.unshift({
+                playerIndex: currentPlayerIndex,
+                playerName: players[currentPlayerIndex].name,
+                points: points,
+                timestamp: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+            });
+
+            input.value = '';
+            renderScoreboard();
+            renderHistory();
+            saveGame();
+        }
+
+        // Render history
+        function renderHistory() {
+            const historyList = document.getElementById('historyList');
+
+            if (history.length === 0) {
+                historyList.innerHTML = '<p style="text-align: center; color: #a0a0a0;">Aucune action pour le moment</p>';
+                return;
+            }
+
+            historyList.innerHTML = history.map((item, index) => `
+                <div class="history-item">
+                    <span>
+                        <span class="player-name" style="color: ${players[item.playerIndex]?.color || '#fff'}">${item.playerName}</span>
+                        <span style="color: #a0a0a0; font-size: 0.8rem;"> - ${item.timestamp}</span>
+                    </span>
+                    <span class="points ${item.points < 0 ? 'negative' : ''}">${item.points > 0 ? '+' : ''}${item.points}</span>
+                </div>
+            `).join('');
+        }
+
+        // Undo last action
+        function undoLast() {
+            if (history.length === 0) {
+                alert('Aucune action a annuler');
+                return;
+            }
+
+            const lastAction = history.shift();
+            if (players[lastAction.playerIndex]) {
+                players[lastAction.playerIndex].score -= lastAction.points;
+                if (players[lastAction.playerIndex].score < 0) {
+                    players[lastAction.playerIndex].score = 0;
+                }
+            }
+
+            renderScoreboard();
+            renderHistory();
+            saveGame();
+        }
+
+        // End game
+        function endGame() {
+            const sortedPlayers = [...players].sort((a, b) => b.score - a.score);
+            const winner = sortedPlayers[0];
+
+            document.getElementById('winnerName').textContent = winner.name;
+            document.getElementById('winnerName').style.color = winner.color;
+            document.getElementById('winnerScore').textContent = `${winner.score} points`;
+
+            const finalScores = document.getElementById('finalScores');
+            finalScores.innerHTML = '<h4 style="margin-bottom: 10px;">Classement final</h4>' +
+                sortedPlayers.map((p, i) => `
+                    <div style="display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,0.1);">
+                        <span>${i + 1}. ${p.name}</span>
+                        <span style="color: ${p.color}">${p.score} pts</span>
+                    </div>
+                `).join('');
+
+            document.getElementById('winnerModal').classList.add('active');
+        }
+
+        // Close modal
+        function closeModal() {
+            document.getElementById('winnerModal').classList.remove('active');
+        }
+
+        // Reset game
+        function resetGame() {
+            if (!confirm('Voulez-vous vraiment commencer une nouvelle partie?')) {
+                return;
+            }
+
+            players = [];
+            currentPlayerIndex = 0;
+            history = [];
+
+            document.getElementById('gameSection').classList.remove('active');
+            document.getElementById('setupSection').style.display = 'block';
+
+            // Clear inputs
+            document.getElementById('player1').value = '';
+            document.getElementById('player2').value = '';
+            document.getElementById('player3').value = '';
+            document.getElementById('player4').value = '';
+
+            localStorage.removeItem('qwirkleGame');
+        }
+
+        // Save game to localStorage
+        function saveGame() {
+            const gameState = {
+                players,
+                currentPlayerIndex,
+                history
+            };
+            localStorage.setItem('qwirkleGame', JSON.stringify(gameState));
+        }
+
+        // Load game from localStorage
+        function loadGame() {
+            const saved = localStorage.getItem('qwirkleGame');
+            if (saved) {
+                try {
+                    const gameState = JSON.parse(saved);
+                    if (gameState.players && gameState.players.length >= 2) {
+                        players = gameState.players;
+                        currentPlayerIndex = gameState.currentPlayerIndex || 0;
+                        history = gameState.history || [];
+
+                        document.getElementById('setupSection').style.display = 'none';
+                        document.getElementById('gameSection').classList.add('active');
+
+                        renderScoreboard();
+                        updateCurrentPlayer();
+                        renderHistory();
+                    }
+                } catch (e) {
+                    console.error('Error loading saved game:', e);
+                }
+            }
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', loadGame);
+
+        // Handle Enter key in custom points input
+        document.getElementById('customPoints').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                addCustomPoints();
+            }
+        });
+    </script>
+</body>
+</html>
